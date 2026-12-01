@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Geração solar e eólica no Nordeste · CodeTrius</title><link rel="stylesheet" href="estilo.css"><script defer src="painel.js"></script></head>
+<body><main><header><a href="https://github.com/CodeTrius">CodeTrius</a><span>Energia</span></header>
+<h1>Geração solar e eólica<br>no Nordeste</h1><p>Conjuntos de usinas nos estados do Nordeste · ONS · 2025</p>
+<label>Mês <select id="mes"></select></label>
+<h2>Perfil médio de 24 horas</h2><p class="legenda"><b>━ Solar</b> <b>┄ Eólica</b> <span>Potência média (MW)</span></p>
+<canvas aria-label="Geração média por hora. Os valores também estão na tabela de dados horários." id="grafico"></canvas>
+<p id="leitura" aria-live="polite"></p><details><summary>Dados horários do mês</summary><table><thead><tr><th>Hora</th><th>Solar (MW)</th><th>Eólica (MW)</th></tr></thead><tbody id="horas"></tbody></table></details>
+<h2>O que mudou entre 16h e 20h?</h2><p>Contagem de dias em que a geração às 20h ficou acima ou abaixo do valor das 16h. A última coluna exige as duas condições no mesmo dia.</p>
+<div class="scroll"><table><thead><tr><th>Mês</th><th>Dias avaliados</th><th>Eólica subiu</th><th>Solar caiu</th><th>Ambas</th></tr></thead><tbody id="meses"></tbody></table></div>
+<footer>Fonte: <a href="https://dados.ons.org.br/dataset/geracao-usina-2">Operador Nacional do Sistema Elétrico</a> · <a href="https://github.com/CodeTrius/energia-geracao-solar-eolica#readme">Recorte e método</a></footer><p id="erro" role="alert"></p></main></body></html>

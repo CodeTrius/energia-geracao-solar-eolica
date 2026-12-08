@@ -3,6 +3,7 @@ import argparse
 import calendar
 import hashlib
 import json
+import math
 from pathlib import Path
 from urllib.request import urlretrieve
 
@@ -21,12 +22,14 @@ def analyze(path, month):
                    & raw.cod_modalidadeoperacao.eq("Conjunto de Usinas")].copy()
     assert not selected.duplicated(["din_instante", "id_ons"]).any()
     selected["mw"] = pd.to_numeric(selected.val_geracao, errors="raise")
+    if not selected["mw"].dropna().map(math.isfinite).all():
+        raise ValueError("Geração não finita na partição ONS.")
     grouped = selected.groupby(["din_instante", "nom_tipocombustivel"]).mw
     totals = grouped.sum(min_count=1).where(grouped.count() == grouped.size())
     hours = calendar.monthrange(2025, month)[1] * 24
     index = pd.date_range(f"2025-{month:02}-01", periods=hours, freq="h")
     assert selected.din_instante.isin(index).all()
-    series = totals.unstack().rename(columns=FUELS).reindex(index)
+    series = totals.unstack().rename(columns=FUELS).reindex(index=index, columns=list(FUELS.values()))
     paired = series.dropna()
     curve = paired.groupby(paired.index.hour).mean().reindex(range(24))
     four = paired[paired.index.hour == 16].rename(index=lambda t: t.date())
@@ -35,7 +38,8 @@ def analyze(path, month):
     days = [{"data": str(day), "vento": round(r.vento, 3), "solar": round(r.solar, 3),
              "subiu": bool(r.vento > 0), "caiu": bool(r.solar < 0)} for day, r in change.iterrows()]
     return {"horas_previstas": hours, "horas_validas": len(paired), "dias": days,
-            "curva": [{"hora": h, "vento": round(r.vento, 3), "solar": round(r.solar, 3)}
+            "curva": [{"hora": h, "vento": round(r.vento, 3) if pd.notna(r.vento) else None,
+                       "solar": round(r.solar, 3) if pd.notna(r.solar) else None}
                       for h, r in curve.iterrows()]}
 
 

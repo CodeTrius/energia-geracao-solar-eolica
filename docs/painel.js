@@ -1,6 +1,6 @@
 const el = id => document.getElementById(id);
 const names = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
-const num = n => n.toLocaleString("pt-BR",{maximumFractionDigits:1});
+const num = n => !Number.isFinite(n) ? "—" : n.toLocaleString("pt-BR",{maximumFractionDigits:1});
 function chart(rows, ceiling){
   const canvas=el("grafico"), w=canvas.clientWidth, h=canvas.clientHeight, ratio=devicePixelRatio||1;
   canvas.width=w*ratio; canvas.height=h*ratio;
@@ -15,7 +15,8 @@ function chart(rows, ceiling){
   for(const hour of [0,4,8,12,16,20,23])ctx.fillText(hour+"h",x(hour),h-8);
   for(const [key,color,dash] of [["solar","#ae701a",[]],["vento","#21626c",[7,3]]]){
     ctx.strokeStyle=color;ctx.lineWidth=3;ctx.setLineDash(dash);ctx.beginPath();
-    rows.forEach((row,i)=>{if(i===0)ctx.moveTo(x(i),y(row[key]));else ctx.lineTo(x(i),y(row[key]));});ctx.stroke();
+    let active=false;
+    rows.forEach((row,i)=>{if(!Number.isFinite(row[key])){active=false;return;}if(!active){ctx.moveTo(x(i),y(row[key]));active=true;}else ctx.lineTo(x(i),y(row[key]));});ctx.stroke();
   }
 }
 function addRow(body, values){
@@ -24,7 +25,7 @@ function addRow(body, values){
 async function start(){
   const r=await fetch("dados.json");if(!r.ok)throw Error("dados");const data=await r.json();
   const keys=Object.keys(data).sort();
-  const ceiling=Math.ceil(Math.max(...keys.flatMap(k=>data[k].curva.flatMap(r=>[r.vento,r.solar])))/4000)*4000;
+  const ceiling=Math.max(4000,Math.ceil(Math.max(0,...keys.flatMap(k=>data[k].curva.flatMap(r=>[r.vento,r.solar])).filter(Number.isFinite))/4000)*4000);
   const select=el("mes");
   for(const k of keys)select.add(new Option(names[Number(k)-1],k));
   function draw(){
